@@ -1,0 +1,30 @@
+{
+  "Version": "2012-10-17",
+  "Statement": [
+    {
+      "Sid": "CallOnlyTheBookingService",
+      "Effect": "Allow",
+      "Action": "lambda:InvokeFunction",
+      "Resource": "arn:aws:lambda:{{REGION}}:{{ACCOUNT}}:function:fleetdesk-booking-api"
+    },
+    {
+      "Sid": "ReadOwnSecretOnly",
+      "Effect": "Allow",
+      "Action": "secretsmanager:GetSecretValue",
+      "Resource": [
+        "arn:aws:secretsmanager:{{REGION}}:{{ACCOUNT}}:secret:fleetdesk/fleet",
+        "arn:aws:secretsmanager:{{REGION}}:{{ACCOUNT}}:secret:fleetdesk/fleet-*"
+      ]
+    },
+    {
+      "Sid": "WriteOwnLogsOnly",
+      "Effect": "Allow",
+      "Action": [
+        "logs:CreateLogGroup",
+        "logs:CreateLogStream",
+        "logs:PutLogEvents"
+      ],
+      "Resource": "arn:aws:logs:{{REGION}}:{{ACCOUNT}}:log-group:/aws/lambda/fleetdesk-fleet-api:*"
+    }
+  ]
+}

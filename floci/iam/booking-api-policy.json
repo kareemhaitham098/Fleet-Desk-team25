@@ -1,0 +1,58 @@
+{
+  "Version": "2012-10-17",
+  "Statement": [
+    {
+      "Sid": "BookingTablesReadWriteNoDelete",
+      "Effect": "Allow",
+      "Action": [
+        "dynamodb:GetItem",
+        "dynamodb:PutItem",
+        "dynamodb:UpdateItem",
+        "dynamodb:ConditionCheckItem",
+        "dynamodb:Query",
+        "dynamodb:Scan",
+        "dynamodb:DescribeTable"
+      ],
+      "Resource": [
+        "arn:aws:dynamodb:{{REGION}}:{{ACCOUNT}}:table/FleetDeskBookings",
+        "arn:aws:dynamodb:{{REGION}}:{{ACCOUNT}}:table/FleetDeskBookings/index/*",
+        "arn:aws:dynamodb:{{REGION}}:{{ACCOUNT}}:table/FleetDeskBookingEvents",
+        "arn:aws:dynamodb:{{REGION}}:{{ACCOUNT}}:table/FleetDeskBookingEvents/index/*"
+      ]
+    },
+    {
+      "Sid": "PublishOnlyOurTopics",
+      "Effect": "Allow",
+      "Action": "sns:Publish",
+      "Resource": [
+        "{{EVENTS_TOPIC_ARN}}",
+        "{{ALERTS_TOPIC_ARN}}"
+      ]
+    },
+    {
+      "Sid": "CallOnlyTheFleetService",
+      "Effect": "Allow",
+      "Action": "lambda:InvokeFunction",
+      "Resource": "arn:aws:lambda:{{REGION}}:{{ACCOUNT}}:function:fleetdesk-fleet-api"
+    },
+    {
+      "Sid": "ReadOwnSecretOnly",
+      "Effect": "Allow",
+      "Action": "secretsmanager:GetSecretValue",
+      "Resource": [
+        "arn:aws:secretsmanager:{{REGION}}:{{ACCOUNT}}:secret:fleetdesk/booking",
+        "arn:aws:secretsmanager:{{REGION}}:{{ACCOUNT}}:secret:fleetdesk/booking-*"
+      ]
+    },
+    {
+      "Sid": "WriteOwnLogsOnly",
+      "Effect": "Allow",
+      "Action": [
+        "logs:CreateLogGroup",
+        "logs:CreateLogStream",
+        "logs:PutLogEvents"
+      ],
+      "Resource": "arn:aws:logs:{{REGION}}:{{ACCOUNT}}:log-group:/aws/lambda/fleetdesk-booking-api:*"
+    }
+  ]
+}
