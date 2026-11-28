@@ -51,9 +51,10 @@ Booking answers `503 FLEET_SERVICE_UNAVAILABLE` and creates or approves nothing)
 **Booking owns the OpenRouteService call**: the estimate is saved with the booking, so Trip never calls ORS.
 
 ### List and search bookings
-`GET /api/bookings?status=Approved&vehicleId={id}&mine=true&from={date}&to={date}&limit=50&offset=0`
+`GET /api/bookings?status=Approved&vehicleId={id}&userId={id}&mine=true&from={date}&to={date}&limit=50&offset=0`
 
-Employees always get only their own. A FleetAdmin gets everyone's, or only their own with `mine=true`.
+Employees always get only their own. A FleetAdmin gets everyone's, only their own with `mine=true`,
+or one employee's with `userId` (search by employee). An employee sending someone else's `userId` gets `403`.
 - `from` / `to`: only bookings that overlap that period (search by dates).
 - `limit` (1-200, default 100) and `offset` (default 0) page through long lists, newest trip first.
 - Wrong values (a bad date, `to` before `from`, `limit=0`) answer `400`.
@@ -125,6 +126,9 @@ Pending ──(admin approves)──► Approved ──(car returned, Trip check
 `{ "status": "Cancelled" }` above, with the same rules (`401` no login, `403` not yours, `409` already cancelled or
 started, `400` admin without a reason). The record is **kept** as Cancelled, so the history and audit trail stay
 complete: the API never deletes rows.
+
+The free-car search is also available under the path from the Phase 1 proposal:
+`GET /api/vehicles/available?from=&to=&seats=` (on the Booking API, same answer as `/api/bookings/availability`).
 
 Other endpoints used by the bookings page: `GET /api/bookings/availability?from=&to=&seats=`
 and `GET /api/bookings/estimate?destination=` (10 per minute per user).
