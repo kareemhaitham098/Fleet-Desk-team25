@@ -100,7 +100,7 @@ async function findFreeCars(from, to, seats, authorization) {
   const bookedIds = new Set(booked.map((row) => row.vehicle_id));
 
   const candidates = cars.filter((car) => !bookedIds.has(car.id));
-  const checks = await Promise.all(candidates.map((car) => fleetClient.checkAvailability(car.id, from, to, authorization)));
+  const checks = await fleetClient.checkMany(candidates, from, to, authorization);
 
   return candidates
     .filter((car, index) => checks[index].available)

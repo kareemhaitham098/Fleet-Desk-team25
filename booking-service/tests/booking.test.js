@@ -9,7 +9,9 @@ process.env.JWT_SECRET = 'test-secret-that-is-long-enough-for-hs256-0123456789';
 jest.mock('../clients/fleetClient', () => ({
   listAvailableCars: jest.fn(),
   getCar: jest.fn(),
-  checkAvailability: jest.fn()
+  checkAvailability: jest.fn(),
+  // the real checkMany asks 4 cars at a time; the fake asks the fake checkAvailability for each car
+  checkMany: jest.fn(function (cars, from, to, auth) { return Promise.all(cars.map((car) => this.checkAvailability(car.id, from, to, auth))); })
 }));
 jest.mock('../clients/routeClient', () => ({ estimateTrip: jest.fn() }));
 

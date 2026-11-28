@@ -74,6 +74,26 @@ describe('fleetClient', () => {
     process.env.NODE_ENV = 'production';
     await expect(fleet.getCar('v1', 'Bearer abc')).rejects.toMatchObject({ status: 503 });
   });
+  test('checkMany asks Fleet about at most 4 cars at a time and keeps the order', async () => {
+    const realFetch = globalThis.fetch;
+    let running = 0, most = 0;
+    globalThis.fetch = async (url) => {
+      running += 1; most = Math.max(most, running);
+      await new Promise((resolve) => setTimeout(resolve, 10));
+      running -= 1;
+      const id = String(url).split('/vehicles/')[1].split('/')[0];
+      return new Response(JSON.stringify({ available: id !== 'car-3', reason: id === 'car-3' ? 'RETIRED' : null }), { status: 200 });
+    };
+    try {
+      const cars = Array.from({ length: 9 }, (_, i) => ({ id: `car-${i}` }));
+      const results = await fleet.checkMany(cars, from, to, 'Bearer x');
+      expect(most).toBe(4);
+      expect(results).toHaveLength(9);
+      expect(results.map((r) => r.available)).toEqual([true, true, true, false, true, true, true, true, true]);
+    } finally {
+      globalThis.fetch = realFetch;
+    }
+  });
 });
 
 describe('routeClient (OpenRouteService)', () => {

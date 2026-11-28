@@ -7,7 +7,7 @@ process.env.WEBHOOK_SECRET = 'test-webhook-secret-that-is-long-enough-0123';
 process.env.ALERT_DENIED_THRESHOLD = '5';
 process.env.ALERT_FLEET_THRESHOLD = '2';
 
-jest.mock('../clients/fleetClient', () => ({ listAvailableCars: jest.fn(), getCar: jest.fn(), checkAvailability: jest.fn() }));
+jest.mock('../clients/fleetClient', () => ({ listAvailableCars: jest.fn(), getCar: jest.fn(), checkAvailability: jest.fn(), checkMany: jest.fn(function (cars, from, to, auth) { return Promise.all(cars.map((car) => this.checkAvailability(car.id, from, to, auth))); }) }));
 jest.mock('../clients/routeClient', () => ({ estimateTrip: jest.fn() }));
 
 const http = require('http');
