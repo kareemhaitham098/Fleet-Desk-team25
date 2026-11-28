@@ -683,6 +683,7 @@ async function main() {
     SECRET_ID: 'fleetdesk/booking',
     CORS_ORIGINS: cors,
     FLEET_API_URL: `lambda://${SERVICES.fleet.fn}`,
+    FLEET_TIMEOUT_MS: '15000',   // Floci may cold-start a Fleet container first (Lambda timeout is 20 s)
     FLOCI_ENDPOINT: FLOCI_FROM_LAMBDA,
     EVENTS_SNS_TOPIC_ARN: eventsTopic,
     ALERTS_SNS_TOPIC_ARN: alertsTopic

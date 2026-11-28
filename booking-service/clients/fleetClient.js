@@ -10,6 +10,14 @@
 
 const { HttpError, badRequest } = require('../utils/errors');
 
+// How long to wait for Fleet. 5 s by default; the Floci deploy sets FLEET_TIMEOUT_MS=15000 because
+// Floci may have to start a new Fleet Lambda container first (a cold start takes a few seconds).
+const timeoutMs = () => Number(process.env.FLEET_TIMEOUT_MS) || 5000;
+
+// How many cars we ask Fleet about at the same time when searching. Asking about every car at
+// once made Floci start a new Fleet container for each call, and those slow calls timed out.
+const PARALLEL_CHECKS = 4;
+
 const unavailable = () => new HttpError(503, 'FLEET_SERVICE_UNAVAILABLE',
   'Could not check the car with the Fleet service right now. Please try again later.');
 
@@ -27,7 +35,7 @@ async function get(path, authorizationHeader, query) {
   try {
     response = await fetch(url, {
       headers: { Authorization: authorizationHeader, Accept: 'application/json' },
-      signal: AbortSignal.timeout(5000)
+      signal: AbortSignal.timeout(timeoutMs())
     });
   } catch (error) {
     console.warn(JSON.stringify({ time: new Date().toISOString(), type: 'fleet_call_failed', path, message: error.message }));
@@ -62,4 +70,18 @@ async function checkAvailability(vehicleId, from, to, authorizationHeader) {
   return body;
 }
 
-module.exports = { listAvailableCars, getCar, checkAvailability };
+// checkAvailability for many cars, at most PARALLEL_CHECKS at a time. Results keep the cars' order.
+async function checkMany(cars, from, to, authorizationHeader) {
+  const results = new Array(cars.length);
+  let next = 0;
+  async function worker() {
+    while (next < cars.length) {
+      const index = next++;
+      results[index] = await checkAvailability(cars[index].id, from, to, authorizationHeader);
+    }
+  }
+  await Promise.all(Array.from({ length: Math.min(PARALLEL_CHECKS, cars.length) }, worker));
+  return results;
+}
+
+module.exports = { listAvailableCars, getCar, checkAvailability, checkMany };
