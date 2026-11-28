@@ -1,0 +1,33 @@
+# Booking service (Youssef): runs the tests, the security audit of the packages and the secret scan
+# on every pull request and on main, when booking files change.
+name: booking-service-tests
+
+on:
+  pull_request:
+    paths: ['booking-service/**', 'frontend/bookings.html', 'frontend/js/bookings.js', 'frontend/css/bookings.css', '.github/workflows/booking-service-tests.yml']
+  push:
+    branches: [main]
+    paths: ['booking-service/**', '.github/workflows/booking-service-tests.yml']
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: booking-service
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+          cache-dependency-path: booking-service/package-lock.json
+      - run: npm ci
+      - run: npm test
+      - name: Package vulnerabilities (high and above)
+        run: npm audit --omit=dev --audit-level=high
+      - name: Secret exposure review (whole repository)
+        run: node scripts/secret-scan.js ..

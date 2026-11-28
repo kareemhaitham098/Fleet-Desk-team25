@@ -1,0 +1,2054 @@
+{
+  "info": {
+    "name": "FleetDesk - Booking API (Youssef)",
+    "description": "Postman tests for the Booking service (Team 25, 26CSCN29H).\nRun the folders in order (Runner: whole collection). Each request checks its status code;\nsome also check the body (owner only, statuses, no other users' data).\nSet the environment: fleetUrl, bookingUrl (local or Floci addresses from \"npm run status\").\nDemo accounts: sara (Employee), omar (Employee), admin (FleetAdmin), password Demo-Pass-2026.\nBookings made here are 40-90 days ahead and are cancelled at the end.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "event": [
+    {
+      "listen": "prerequest",
+      "script": {
+        "type": "text/javascript",
+        "exec": [
+          "// A period 40-90 days ahead (random), 3 hours long, the first time the collection runs.",
+          "if (!pm.collectionVariables.get('startAt')) {",
+          "  const day = 40 + Math.floor(Math.random() * 50);",
+          "  const start = new Date(Date.now() + day * 86400000);",
+          "  start.setUTCHours(6 + Math.floor(Math.random() * 6), 0, 0, 0);",
+          "  const end = new Date(start.getTime() + 3 * 3600000);",
+          "  pm.collectionVariables.set('startAt', start.toISOString());",
+          "  pm.collectionVariables.set('endAt', end.toISOString());",
+          "  // A second period, a week later, for the admin's own booking.",
+          "  pm.collectionVariables.set('startAt2', new Date(start.getTime() + 7 * 86400000).toISOString());",
+          "  pm.collectionVariables.set('endAt2', new Date(end.getTime() + 7 * 86400000).toISOString());",
+          "  pm.collectionVariables.set('pastStart', new Date(Date.now() - 2 * 86400000).toISOString());",
+          "  pm.collectionVariables.set('pastEnd', new Date(Date.now() - 2 * 86400000 + 3600000).toISOString());",
+          "}"
+        ]
+      }
+    }
+  ],
+  "variable": [
+    {
+      "key": "tokenEmployee",
+      "value": ""
+    },
+    {
+      "key": "tokenEmployee2",
+      "value": ""
+    },
+    {
+      "key": "tokenAdmin",
+      "value": ""
+    },
+    {
+      "key": "employeeId",
+      "value": ""
+    },
+    {
+      "key": "employee2Id",
+      "value": ""
+    },
+    {
+      "key": "adminId",
+      "value": ""
+    },
+    {
+      "key": "carId",
+      "value": ""
+    },
+    {
+      "key": "bookingId",
+      "value": ""
+    },
+    {
+      "key": "adminBookingId",
+      "value": ""
+    },
+    {
+      "key": "startAt",
+      "value": ""
+    },
+    {
+      "key": "endAt",
+      "value": ""
+    },
+    {
+      "key": "startAt2",
+      "value": ""
+    },
+    {
+      "key": "endAt2",
+      "value": ""
+    },
+    {
+      "key": "pastStart",
+      "value": ""
+    },
+    {
+      "key": "pastEnd",
+      "value": ""
+    }
+  ],
+  "item": [
+    {
+      "name": "0. Log in (Fleet service: shared login)",
+      "item": [
+        {
+          "name": "Log in as employee (Sara)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 200', () => pm.response.to.have.status(200));",
+                  "const result = pm.response.json();",
+                  "pm.test('A token is returned', () => pm.expect(result.token).to.be.a('string'));",
+                  "pm.collectionVariables.set('tokenEmployee', result.token);",
+                  "pm.collectionVariables.set('employeeId', result.user.id);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{fleetUrl}}/api/auth/login",
+              "host": [
+                "{{fleetUrl}}"
+              ],
+              "path": [
+                "api",
+                "auth",
+                "login"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"{{employeeEmail}}\",\n  \"password\": \"{{password}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Log in as second employee (Omar)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 200', () => pm.response.to.have.status(200));",
+                  "const result = pm.response.json();",
+                  "pm.test('A token is returned', () => pm.expect(result.token).to.be.a('string'));",
+                  "pm.collectionVariables.set('tokenEmployee2', result.token);",
+                  "pm.collectionVariables.set('employee2Id', result.user.id);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{fleetUrl}}/api/auth/login",
+              "host": [
+                "{{fleetUrl}}"
+              ],
+              "path": [
+                "api",
+                "auth",
+                "login"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"{{employee2Email}}\",\n  \"password\": \"{{password}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Log in as Fleet Admin",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 200', () => pm.response.to.have.status(200));",
+                  "const result = pm.response.json();",
+                  "pm.test('A token is returned', () => pm.expect(result.token).to.be.a('string'));",
+                  "pm.collectionVariables.set('tokenAdmin', result.token);",
+                  "pm.collectionVariables.set('adminId', result.user.id);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{fleetUrl}}/api/auth/login",
+              "host": [
+                "{{fleetUrl}}"
+              ],
+              "path": [
+                "api",
+                "auth",
+                "login"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"{{adminEmail}}\",\n  \"password\": \"{{password}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "1. Search free cars and estimate",
+      "item": [
+        {
+          "name": "Health check (no login)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 200', () => pm.expect(pm.response.code).to.be.oneOf([200]));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{bookingUrl}}/api/health",
+              "host": [
+                "{{bookingUrl}}"
+              ],
+              "path": [
+                "api",
+                "health"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Search free cars",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 200', () => pm.expect(pm.response.code).to.be.oneOf([200]));",
+                  "",
+                  "      const cars = pm.response.json().cars;",
+                  "      pm.test('At least one free car', () => pm.expect(cars.length).to.be.above(0));",
+                  "      pm.test('Every car has enough seats', () => cars.forEach((c) => pm.expect(c.seats).to.be.at.least(2)));",
+                  "      pm.collectionVariables.set('carId', cars[0].id);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{tokenEmployee}}"
+              }
+            ],
+            "url": {
+              "raw": "{{bookingUrl}}/api/bookings/availability?from={{startAt}}&to={{endAt}}&seats=2",
+              "host": [
+                "{{bookingUrl}}"
+              ],
+              "path": [
+                "api",
+                "bookings",
+                "availability"
+              ],
+              "query": [
+                {
+                  "key": "from",
+                  "value": "{{startAt}}"
+                },
+                {
+                  "key": "to",
+                  "value": "{{endAt}}"
+                },
+                {
+                  "key": "seats",
+                  "value": "2"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Same search, proposal path /api/vehicles/available",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 200', () => pm.expect(pm.response.code).to.be.oneOf([200]));",
+                  "pm.test('Returns cars', () => pm.expect(pm.response.json().cars).to.be.an('array'));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{tokenEmployee}}"
+              }
+            ],
+            "url": {
+              "raw": "{{bookingUrl}}/api/vehicles/available?from={{startAt}}&to={{endAt}}&seats=2",
+              "host": [
+                "{{bookingUrl}}"
+              ],
+              "path": [
+                "api",
+                "vehicles",
+                "available"
+              ],
+              "query": [
+                {
+                  "key": "from",
+                  "value": "{{startAt}}"
+                },
+                {
+                  "key": "to",
+                  "value": "{{endAt}}"
+                },
+                {
+                  "key": "seats",
+                  "value": "2"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Search without login -> 401",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 401', () => pm.expect(pm.response.code).to.be.oneOf([401]));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{bookingUrl}}/api/bookings/availability?from={{startAt}}&to={{endAt}}",
+              "host": [
+                "{{bookingUrl}}"
+              ],
+              "path": [
+                "api",
+                "bookings",
+                "availability"
+              ],
+              "query": [
+                {
+                  "key": "from",
+                  "value": "{{startAt}}"
+                },
+                {
+                  "key": "to",
+                  "value": "{{endAt}}"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Search with a forged token -> 401",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.request.headers.upsert({ key: 'Authorization', value: 'Bearer eyJhbGciOiJub25lIn0.eyJzdWIiOiJ4Iiwicm9sZSI6IkZsZWV0QWRtaW4ifQ.' });"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 401', () => pm.expect(pm.response.code).to.be.oneOf([401]));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{bookingUrl}}/api/bookings/availability?from={{startAt}}&to={{endAt}}",
+              "host": [
+                "{{bookingUrl}}"
+              ],
+              "path": [
+                "api",
+                "bookings",
+                "availability"
+              ],
+              "query": [
+                {
+                  "key": "from",
+                  "value": "{{startAt}}"
+                },
+                {
+                  "key": "to",
+                  "value": "{{endAt}}"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Search with \"to\" before \"from\" -> 400",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 400', () => pm.expect(pm.response.code).to.be.oneOf([400]));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{tokenEmployee}}"
+              }
+            ],
+            "url": {
+              "raw": "{{bookingUrl}}/api/bookings/availability?from={{endAt}}&to={{startAt}}",
+              "host": [
+                "{{bookingUrl}}"
+              ],
+              "path": [
+                "api",
+                "bookings",
+                "availability"
+              ],
+              "query": [
+                {
+                  "key": "from",
+                  "value": "{{endAt}}"
+                },
+                {
+                  "key": "to",
+                  "value": "{{startAt}}"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Trip estimate (OpenRouteService)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 200 or 502 or 503', () => pm.expect(pm.response.code).to.be.oneOf([200, 502, 503]));",
+                  "",
+                  "      if (pm.response.code === 200) pm.test('Distance in km', () => pm.expect(pm.response.json().distanceKm).to.be.above(0));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{tokenEmployee}}"
+              }
+            ],
+            "description": "200 with distance and time. 502/503 only if OpenRouteService is unreachable or its key is not set.",
+            "url": {
+              "raw": "{{bookingUrl}}/api/bookings/estimate?destination=Smart Village, Giza",
+              "host": [
+                "{{bookingUrl}}"
+              ],
+              "path": [
+                "api",
+                "bookings",
+                "estimate"
+              ],
+              "query": [
+                {
+                  "key": "destination",
+                  "value": "Smart Village, Giza"
+                }
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "2. Request a booking",
+      "item": [
+        {
+          "name": "Request a car -> 201 Pending",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 201', () => pm.expect(pm.response.code).to.be.oneOf([201]));",
+                  "",
+                  "      const b = pm.response.json();",
+                  "      pm.collectionVariables.set('bookingId', b.id);",
+                  "      pm.test('Starts as Pending (status in the body ignored)', () => pm.expect(b.status).to.eql('Pending'));",
+                  "      pm.test('Owner comes from the login token (userId in the body ignored)', () => pm.expect(b.userId).to.eql(pm.collectionVariables.get('employeeId')));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{tokenEmployee}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "description": "The body also tries to set status and userId (mass assignment): the server ignores them.",
+            "url": {
+              "raw": "{{bookingUrl}}/api/bookings",
+              "host": [
+                "{{bookingUrl}}"
+              ],
+              "path": [
+                "api",
+                "bookings"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"vehicleId\": \"{{carId}}\",\n  \"startAt\": \"{{startAt}}\",\n  \"endAt\": \"{{endAt}}\",\n  \"purpose\": \"Postman test: client visit\",\n  \"destination\": \"Smart Village, Giza\",\n  \"passengers\": 2,\n  \"status\": \"Approved\",\n  \"userId\": \"00000000-0000-4000-8000-000000000000\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "End before start -> 400",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 400', () => pm.expect(pm.response.code).to.be.oneOf([400]));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{tokenEmployee}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{bookingUrl}}/api/bookings",
+              "host": [
+                "{{bookingUrl}}"
+              ],
+              "path": [
+                "api",
+                "bookings"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"vehicleId\": \"{{carId}}\",\n  \"startAt\": \"{{endAt}}\",\n  \"endAt\": \"{{startAt}}\",\n  \"purpose\": \"Wrong dates test\",\n  \"destination\": \"Cairo\",\n  \"passengers\": 1\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Booking in the past -> 400",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 400', () => pm.expect(pm.response.code).to.be.oneOf([400]));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{tokenEmployee}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{bookingUrl}}/api/bookings",
+              "host": [
+                "{{bookingUrl}}"
+              ],
+              "path": [
+                "api",
+                "bookings"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"vehicleId\": \"{{carId}}\",\n  \"startAt\": \"{{pastStart}}\",\n  \"endAt\": \"{{pastEnd}}\",\n  \"purpose\": \"Past dates test\",\n  \"destination\": \"Cairo\",\n  \"passengers\": 1\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Missing fields -> 400",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 400', () => pm.expect(pm.response.code).to.be.oneOf([400]));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{tokenEmployee}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{bookingUrl}}/api/bookings",
+              "host": [
+                "{{bookingUrl}}"
+              ],
+              "path": [
+                "api",
+                "bookings"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"vehicleId\": \"{{carId}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Not JSON -> 415",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 415', () => pm.expect(pm.response.code).to.be.oneOf([415]));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{tokenEmployee}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "text/plain"
+              }
+            ],
+            "url": {
+              "raw": "{{bookingUrl}}/api/bookings",
+              "host": [
+                "{{bookingUrl}}"
+              ],
+              "path": [
+                "api",
+                "bookings"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "vehicleId=1"
+            }
+          }
+        },
+        {
+          "name": "Request without login -> 401",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 401', () => pm.expect(pm.response.code).to.be.oneOf([401]));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{bookingUrl}}/api/bookings",
+              "host": [
+                "{{bookingUrl}}"
+              ],
+              "path": [
+                "api",
+                "bookings"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"vehicleId\": \"{{carId}}\",\n  \"startAt\": \"{{startAt}}\",\n  \"endAt\": \"{{endAt}}\",\n  \"purpose\": \"No login test\",\n  \"destination\": \"Cairo\",\n  \"passengers\": 1\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Same employee, overlapping second request -> 409",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 409', () => pm.expect(pm.response.code).to.be.oneOf([409]));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{tokenEmployee}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{bookingUrl}}/api/bookings",
+              "host": [
+                "{{bookingUrl}}"
+              ],
+              "path": [
+                "api",
+                "bookings"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"vehicleId\": \"{{carId}}\",\n  \"startAt\": \"{{startAt}}\",\n  \"endAt\": \"{{endAt}}\",\n  \"purpose\": \"Overlap test booking\",\n  \"destination\": \"Cairo\",\n  \"passengers\": 1\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "3. View, search and edit",
+      "item": [
+        {
+          "name": "List my bookings (own only)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 200', () => pm.expect(pm.response.code).to.be.oneOf([200]));",
+                  "",
+                  "      const list = pm.response.json();",
+                  "      pm.test('Only my own bookings', () => list.forEach((b) => pm.expect(b.userId).to.eql(pm.collectionVariables.get('employeeId'))));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{tokenEmployee}}"
+              }
+            ],
+            "url": {
+              "raw": "{{bookingUrl}}/api/bookings",
+              "host": [
+                "{{bookingUrl}}"
+              ],
+              "path": [
+                "api",
+                "bookings"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Search by dates and status",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 200', () => pm.expect(pm.response.code).to.be.oneOf([200]));",
+                  "pm.test('Finds the new booking', () => pm.expect(pm.response.json().map((b) => b.id)).to.include(pm.collectionVariables.get('bookingId')));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{tokenEmployee}}"
+              }
+            ],
+            "url": {
+              "raw": "{{bookingUrl}}/api/bookings?status=Pending&from={{startAt}}&to={{endAt}}",
+              "host": [
+                "{{bookingUrl}}"
+              ],
+              "path": [
+                "api",
+                "bookings"
+              ],
+              "query": [
+                {
+                  "key": "status",
+                  "value": "Pending"
+                },
+                {
+                  "key": "from",
+                  "value": "{{startAt}}"
+                },
+                {
+                  "key": "to",
+                  "value": "{{endAt}}"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Paging: limit=1",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 200', () => pm.expect(pm.response.code).to.be.oneOf([200]));",
+                  "pm.test('At most 1 booking', () => pm.expect(pm.response.json().length).to.be.at.most(1));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{tokenEmployee}}"
+              }
+            ],
+            "url": {
+              "raw": "{{bookingUrl}}/api/bookings?limit=1&offset=0",
+              "host": [
+                "{{bookingUrl}}"
+              ],
+              "path": [
+                "api",
+                "bookings"
+              ],
+              "query": [
+                {
+                  "key": "limit",
+                  "value": "1"
+                },
+                {
+                  "key": "offset",
+                  "value": "0"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Bad paging value -> 400",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 400', () => pm.expect(pm.response.code).to.be.oneOf([400]));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{tokenEmployee}}"
+              }
+            ],
+            "url": {
+              "raw": "{{bookingUrl}}/api/bookings?limit=0",
+              "host": [
+                "{{bookingUrl}}"
+              ],
+              "path": [
+                "api",
+                "bookings"
+              ],
+              "query": [
+                {
+                  "key": "limit",
+                  "value": "0"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "View one booking (owner)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 200', () => pm.expect(pm.response.code).to.be.oneOf([200]));",
+                  "pm.test('Has estimatedKm field (for Trips)', () => pm.expect(pm.response.json()).to.have.property('estimatedKm'));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{tokenEmployee}}"
+              }
+            ],
+            "url": {
+              "raw": "{{bookingUrl}}/api/bookings/{{bookingId}}",
+              "host": [
+                "{{bookingUrl}}"
+              ],
+              "path": [
+                "api",
+                "bookings",
+                "{{bookingId}}"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Colleague opens it (IDOR) -> 403",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 403', () => pm.expect(pm.response.code).to.be.oneOf([403]));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{tokenEmployee2}}"
+              }
+            ],
+            "url": {
+              "raw": "{{bookingUrl}}/api/bookings/{{bookingId}}",
+              "host": [
+                "{{bookingUrl}}"
+              ],
+              "path": [
+                "api",
+                "bookings",
+                "{{bookingId}}"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Colleague searches it by userId -> 403",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 403', () => pm.expect(pm.response.code).to.be.oneOf([403]));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{tokenEmployee2}}"
+              }
+            ],
+            "url": {
+              "raw": "{{bookingUrl}}/api/bookings?userId={{employeeId}}",
+              "host": [
+                "{{bookingUrl}}"
+              ],
+              "path": [
+                "api",
+                "bookings"
+              ],
+              "query": [
+                {
+                  "key": "userId",
+                  "value": "{{employeeId}}"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Unknown booking -> 404",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 404', () => pm.expect(pm.response.code).to.be.oneOf([404]));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{tokenEmployee}}"
+              }
+            ],
+            "url": {
+              "raw": "{{bookingUrl}}/api/bookings/00000000-0000-4000-8000-000000000000",
+              "host": [
+                "{{bookingUrl}}"
+              ],
+              "path": [
+                "api",
+                "bookings",
+                "00000000-0000-4000-8000-000000000000"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Admin searches one employee's bookings",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 200', () => pm.expect(pm.response.code).to.be.oneOf([200]));",
+                  "pm.test(\"Only that employee's\", () => pm.response.json().forEach((b) => pm.expect(b.userId).to.eql(pm.collectionVariables.get('employeeId'))));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{tokenAdmin}}"
+              }
+            ],
+            "url": {
+              "raw": "{{bookingUrl}}/api/bookings?userId={{employeeId}}",
+              "host": [
+                "{{bookingUrl}}"
+              ],
+              "path": [
+                "api",
+                "bookings"
+              ],
+              "query": [
+                {
+                  "key": "userId",
+                  "value": "{{employeeId}}"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Edit while Pending (owner)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 200', () => pm.expect(pm.response.code).to.be.oneOf([200]));",
+                  "pm.test('Purpose changed', () => pm.expect(pm.response.json().purpose).to.include('edited'));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{tokenEmployee}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{bookingUrl}}/api/bookings/{{bookingId}}",
+              "host": [
+                "{{bookingUrl}}"
+              ],
+              "path": [
+                "api",
+                "bookings",
+                "{{bookingId}}"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"purpose\": \"Postman test: client visit (edited)\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Colleague edits it -> 403",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 403', () => pm.expect(pm.response.code).to.be.oneOf([403]));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{tokenEmployee2}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{bookingUrl}}/api/bookings/{{bookingId}}",
+              "host": [
+                "{{bookingUrl}}"
+              ],
+              "path": [
+                "api",
+                "bookings",
+                "{{bookingId}}"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"purpose\": \"Not my booking test\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "4. Approve or reject (Fleet Admin)",
+      "item": [
+        {
+          "name": "Employee approves -> 403",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 403', () => pm.expect(pm.response.code).to.be.oneOf([403]));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{tokenEmployee2}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{bookingUrl}}/api/bookings/{{bookingId}}/status",
+              "host": [
+                "{{bookingUrl}}"
+              ],
+              "path": [
+                "api",
+                "bookings",
+                "{{bookingId}}",
+                "status"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"status\": \"Approved\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Reject without a reason -> 400",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 400', () => pm.expect(pm.response.code).to.be.oneOf([400]));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{tokenAdmin}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{bookingUrl}}/api/bookings/{{bookingId}}/status",
+              "host": [
+                "{{bookingUrl}}"
+              ],
+              "path": [
+                "api",
+                "bookings",
+                "{{bookingId}}",
+                "status"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"status\": \"Rejected\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Admin approves -> 200 Approved",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 200', () => pm.expect(pm.response.code).to.be.oneOf([200]));",
+                  "pm.test('Now Approved', () => pm.expect((pm.response.json().booking || pm.response.json()).status).to.eql('Approved'));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{tokenAdmin}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{bookingUrl}}/api/bookings/{{bookingId}}/status",
+              "host": [
+                "{{bookingUrl}}"
+              ],
+              "path": [
+                "api",
+                "bookings",
+                "{{bookingId}}",
+                "status"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"status\": \"Approved\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Approve again -> 409",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 409', () => pm.expect(pm.response.code).to.be.oneOf([409]));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{tokenAdmin}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{bookingUrl}}/api/bookings/{{bookingId}}/status",
+              "host": [
+                "{{bookingUrl}}"
+              ],
+              "path": [
+                "api",
+                "bookings",
+                "{{bookingId}}",
+                "status"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"status\": \"Approved\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Colleague books the same car, same time (double booking) -> 409",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 409', () => pm.expect(pm.response.code).to.be.oneOf([409]));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{tokenEmployee2}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{bookingUrl}}/api/bookings",
+              "host": [
+                "{{bookingUrl}}"
+              ],
+              "path": [
+                "api",
+                "bookings"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"vehicleId\": \"{{carId}}\",\n  \"startAt\": \"{{startAt}}\",\n  \"endAt\": \"{{endAt}}\",\n  \"purpose\": \"Double booking test\",\n  \"destination\": \"Cairo\",\n  \"passengers\": 1\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "The approved car is no longer in the search",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 200', () => pm.expect(pm.response.code).to.be.oneOf([200]));",
+                  "pm.test('Car hidden', () => pm.expect(pm.response.json().cars.map((c) => c.id)).to.not.include(pm.collectionVariables.get('carId')));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{tokenEmployee2}}"
+              }
+            ],
+            "url": {
+              "raw": "{{bookingUrl}}/api/bookings/availability?from={{startAt}}&to={{endAt}}",
+              "host": [
+                "{{bookingUrl}}"
+              ],
+              "path": [
+                "api",
+                "bookings",
+                "availability"
+              ],
+              "query": [
+                {
+                  "key": "from",
+                  "value": "{{startAt}}"
+                },
+                {
+                  "key": "to",
+                  "value": "{{endAt}}"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Clash check for Fleet (admin) -> conflict true",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 200', () => pm.expect(pm.response.code).to.be.oneOf([200]));",
+                  "pm.test('conflict is true', () => pm.expect(pm.response.json().conflict).to.eql(true));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{tokenAdmin}}"
+              }
+            ],
+            "url": {
+              "raw": "{{bookingUrl}}/api/bookings/conflicts?vehicleId={{carId}}&from={{startAt}}&to={{endAt}}",
+              "host": [
+                "{{bookingUrl}}"
+              ],
+              "path": [
+                "api",
+                "bookings",
+                "conflicts"
+              ],
+              "query": [
+                {
+                  "key": "vehicleId",
+                  "value": "{{carId}}"
+                },
+                {
+                  "key": "from",
+                  "value": "{{startAt}}"
+                },
+                {
+                  "key": "to",
+                  "value": "{{endAt}}"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Clash check as employee -> 403",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 403', () => pm.expect(pm.response.code).to.be.oneOf([403]));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{tokenEmployee}}"
+              }
+            ],
+            "url": {
+              "raw": "{{bookingUrl}}/api/bookings/conflicts?vehicleId={{carId}}&from={{startAt}}&to={{endAt}}",
+              "host": [
+                "{{bookingUrl}}"
+              ],
+              "path": [
+                "api",
+                "bookings",
+                "conflicts"
+              ],
+              "query": [
+                {
+                  "key": "vehicleId",
+                  "value": "{{carId}}"
+                },
+                {
+                  "key": "from",
+                  "value": "{{startAt}}"
+                },
+                {
+                  "key": "to",
+                  "value": "{{endAt}}"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Admin requests a car for themself",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 201', () => pm.expect(pm.response.code).to.be.oneOf([201]));",
+                  "pm.collectionVariables.set('adminBookingId', pm.response.json().id);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{tokenAdmin}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{bookingUrl}}/api/bookings",
+              "host": [
+                "{{bookingUrl}}"
+              ],
+              "path": [
+                "api",
+                "bookings"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"vehicleId\": \"{{carId}}\",\n  \"startAt\": \"{{startAt2}}\",\n  \"endAt\": \"{{endAt2}}\",\n  \"purpose\": \"Postman test: admin own booking\",\n  \"destination\": \"Cairo\",\n  \"passengers\": 1\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Admin approves their own booking -> 403",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 403', () => pm.expect(pm.response.code).to.be.oneOf([403]));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{tokenAdmin}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{bookingUrl}}/api/bookings/{{adminBookingId}}/status",
+              "host": [
+                "{{bookingUrl}}"
+              ],
+              "path": [
+                "api",
+                "bookings",
+                "{{adminBookingId}}",
+                "status"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"status\": \"Approved\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "5. Cancel, history and monitoring",
+      "item": [
+        {
+          "name": "Colleague cancels it -> 403",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 403', () => pm.expect(pm.response.code).to.be.oneOf([403]));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{tokenEmployee2}}"
+              }
+            ],
+            "url": {
+              "raw": "{{bookingUrl}}/api/bookings/{{bookingId}}",
+              "host": [
+                "{{bookingUrl}}"
+              ],
+              "path": [
+                "api",
+                "bookings",
+                "{{bookingId}}"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Owner cancels with DELETE -> 200 Cancelled (record kept)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 200', () => pm.expect(pm.response.code).to.be.oneOf([200]));",
+                  "pm.test('Now Cancelled', () => pm.expect((pm.response.json().booking || pm.response.json()).status).to.eql('Cancelled'));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{tokenEmployee}}"
+              }
+            ],
+            "url": {
+              "raw": "{{bookingUrl}}/api/bookings/{{bookingId}}",
+              "host": [
+                "{{bookingUrl}}"
+              ],
+              "path": [
+                "api",
+                "bookings",
+                "{{bookingId}}"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Cancel again -> 409",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 409', () => pm.expect(pm.response.code).to.be.oneOf([409]));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{tokenEmployee}}"
+              }
+            ],
+            "url": {
+              "raw": "{{bookingUrl}}/api/bookings/{{bookingId}}",
+              "host": [
+                "{{bookingUrl}}"
+              ],
+              "path": [
+                "api",
+                "bookings",
+                "{{bookingId}}"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Audit trail of the booking",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 200', () => pm.expect(pm.response.code).to.be.oneOf([200]));",
+                  "",
+                  "      const historyBody = pm.response.json();",
+                  "      const events = Array.isArray(historyBody) ? historyBody : (historyBody.events || []);",
+                  "      const types = events.map((e) => e.type);",
+                  "      pm.test('Created, approved and cancelled are recorded', () => ['booking.created', 'booking.approved', 'booking.cancelled'].forEach((t) => pm.expect(types).to.include(t)));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{tokenEmployee}}"
+              }
+            ],
+            "url": {
+              "raw": "{{bookingUrl}}/api/bookings/{{bookingId}}/history",
+              "host": [
+                "{{bookingUrl}}"
+              ],
+              "path": [
+                "api",
+                "bookings",
+                "{{bookingId}}",
+                "history"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Admin cancels their own booking (clean-up)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 200', () => pm.expect(pm.response.code).to.be.oneOf([200]));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{tokenAdmin}}"
+              }
+            ],
+            "url": {
+              "raw": "{{bookingUrl}}/api/bookings/{{adminBookingId}}",
+              "host": [
+                "{{bookingUrl}}"
+              ],
+              "path": [
+                "api",
+                "bookings",
+                "{{adminBookingId}}"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Monitoring numbers (admin)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 200', () => pm.expect(pm.response.code).to.be.oneOf([200]));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{tokenAdmin}}"
+              }
+            ],
+            "url": {
+              "raw": "{{bookingUrl}}/api/bookings/metrics",
+              "host": [
+                "{{bookingUrl}}"
+              ],
+              "path": [
+                "api",
+                "bookings",
+                "metrics"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Monitoring as employee -> 403",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 403', () => pm.expect(pm.response.code).to.be.oneOf([403]));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{tokenEmployee}}"
+              }
+            ],
+            "url": {
+              "raw": "{{bookingUrl}}/api/bookings/metrics",
+              "host": [
+                "{{bookingUrl}}"
+              ],
+              "path": [
+                "api",
+                "bookings",
+                "metrics"
+              ]
+            }
+          }
+        }
+      ]
+    }
+  ]
+}
