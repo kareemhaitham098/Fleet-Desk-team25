@@ -1,0 +1,60 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>FleetDesk - Car problems</title>
+  <link rel="icon" href="favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <header class="topbar">
+    <strong>FleetDesk</strong>
+    <nav>
+      <a href="vehicles.html">Cars</a>
+      <a href="bookings.html" data-service="booking">Bookings</a>
+      <a href="trips.html" data-service="trips">Trips</a>
+      <a href="maintenance.html" class="admin-only" hidden>Maintenance</a>
+      <a href="reports.html" class="active">Car problems</a>
+      <a href="users.html" class="admin-only" hidden>Users</a>
+    </nav>
+    <span id="who" class="muted"></span>
+    <button id="logout" class="link-button">Log out</button>
+  </header>
+
+  <main>
+    <h1>Car problem reports</h1>
+    <p id="page-message" class="message" hidden></p>
+
+    <section class="card">
+      <h2>Report a problem with a car</h2>
+      <form id="report-form" class="grid-form" novalidate>
+        <label>Car <select id="vehicle" required></select></label>
+        <label class="wide">What is wrong?
+          <textarea id="description" rows="3" minlength="5" maxlength="500" required></textarea>
+        </label>
+        <div class="form-actions"><button type="submit">Send report</button></div>
+      </form>
+    </section>
+
+    <section class="card">
+      <h2 id="list-title">My reports</h2>
+      <div class="filters">
+        <label>Status
+          <select id="filter-status"><option value="">All</option><option>Open</option><option>Reviewed</option><option>Fixed</option></select>
+        </label>
+      </div>
+      <table>
+        <thead><tr id="table-head"><th>Car</th><th>Problem</th><th>Status</th><th>Admin note</th><th>Reported</th></tr></thead>
+        <tbody id="report-rows"></tbody>
+      </table>
+      <p id="empty" class="muted" hidden>No reports yet.</p>
+    </section>
+  </main>
+
+  <script src="js/env.js"></script>
+  <script src="js/config.js"></script>
+  <script src="js/api.js"></script>
+  <script src="js/reports.js"></script>
+</body>
+</html>

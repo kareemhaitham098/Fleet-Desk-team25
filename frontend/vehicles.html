@@ -1,0 +1,83 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>FleetDesk - Cars</title>
+  <link rel="icon" href="favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <header class="topbar">
+    <strong>FleetDesk</strong>
+    <nav>
+      <a href="vehicles.html" class="active">Cars</a>
+      <a href="bookings.html" data-service="booking">Bookings</a>
+      <a href="trips.html" data-service="trips">Trips</a>
+      <a href="maintenance.html" class="admin-only" hidden>Maintenance</a>
+      <a href="reports.html">Car problems</a>
+      <a href="users.html" class="admin-only" hidden>Users</a>
+    </nav>
+    <span id="who" class="muted"></span>
+    <button id="logout" class="link-button">Log out</button>
+  </header>
+
+  <main>
+    <h1>Company cars</h1>
+    <p id="page-message" class="message" hidden></p>
+
+    <section class="card admin-only" hidden>
+      <h2 id="form-title">Add a car</h2>
+      <form id="car-form" class="grid-form" novalidate>
+        <input type="hidden" id="car-id">
+        <label>Plate number <input id="plateNumber" required maxlength="15"></label>
+        <label>Make <input id="make" required maxlength="40"></label>
+        <label>Model <input id="model" required maxlength="40"></label>
+        <label>Year <input id="year" type="number" min="1990" max="2100" required></label>
+        <label>Type
+          <select id="type">
+            <option>Sedan</option><option>Hatchback</option><option>SUV</option><option>Van</option><option>Pickup</option>
+          </select>
+        </label>
+        <label>Seats <input id="seats" type="number" min="1" max="15" required></label>
+        <label id="mileage-label">Current mileage (km) <input id="currentMileage" type="number" min="0" value="0"></label>
+        <label>Service every (km) <input id="serviceIntervalKm" type="number" min="1000" value="10000"></label>
+        <div class="form-actions">
+          <button type="submit" id="save-button">Add car</button>
+          <button type="button" id="cancel-edit" class="secondary" hidden>Cancel editing</button>
+        </div>
+      </form>
+    </section>
+
+    <section class="card">
+      <div class="filters">
+        <label>Type
+          <select id="filter-type">
+            <option value="">All</option><option>Sedan</option><option>Hatchback</option><option>SUV</option><option>Van</option><option>Pickup</option>
+          </select>
+        </label>
+        <label>Status
+          <select id="filter-status">
+            <option value="">All</option><option>Available</option><option>InMaintenance</option>
+            <option class="admin-only" hidden>Retired</option>
+          </select>
+        </label>
+      </div>
+      <table>
+        <thead>
+          <tr id="table-head">
+            <th>Plate</th><th>Car</th><th>Type</th><th>Seats</th><th>Status</th>
+          </tr>
+        </thead>
+        <tbody id="car-rows"></tbody>
+      </table>
+      <p id="empty" class="muted" hidden>No cars match these filters.</p>
+    </section>
+  </main>
+
+  <script src="js/env.js"></script>
+  <script src="js/config.js"></script>
+  <script src="js/api.js"></script>
+  <script src="js/vehicles.js"></script>
+</body>
+</html>
