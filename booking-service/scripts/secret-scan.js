@@ -73,6 +73,9 @@ function scan() {
         while ((m = rule.re.exec(text))) {
           const value = m[1] || m[0];
           if (ALLOWED.some((ok) => ok.test(text))) continue;
+          // Test files set made-up values like JWT_SECRET: '...' on purpose. Only that rule is skipped there:
+          // database URLs, keys, tokens and webhooks are still reported in tests.
+          if (rule.name === 'Hard-coded secret' && /\.test\.js$/.test(name)) continue;
           // A template like \${password} is filled in at run time from a variable: not a value in the code.
           if (value.includes('${')) continue;
           findings.push({ file: rel, line: i + 1, rule: rule.name, sample: `${value.slice(0, 4)}****` });

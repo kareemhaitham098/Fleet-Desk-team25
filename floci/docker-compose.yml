@@ -1,0 +1,61 @@
+# Floci for the FleetDesk copy (local testing only).
+#   docker compose up -d      start          docker compose down      stop (data is kept in the volume below)
+#   docker compose down -v    stop AND delete all saved data (then npm run deploy starts from empty)
+# Stop any other Floci (for example the Lab 7 one) first: only one can use port 4566.
+name: fleetdesk-floci
+
+services:
+  floci:
+    image: floci/floci:latest
+    container_name: floci
+    ports:
+      - "4566:4566"            # AWS APIs, API Gateway, S3
+      - "7001-7099:7001-7099"  # RDS Postgres proxy ports
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock   # Lambda and RDS run as Docker containers
+      - floci-data:/app/data                        # saved data, so it survives restarts
+    environment:
+      FLOCI_HOSTNAME: floci                           # Lambda containers reach Floci at http://floci:4566
+      FLOCI_SERVICES_DOCKER_NETWORK: fleetdesk-floci  # ...because they join this network
+      # Really apply IAM policies (off in Floci by default). Test with: npm run iam-check
+      # To switch off, put IAM_ENFORCEMENT=false in floci/.env and recreate Floci.
+      FLOCI_SERVICES_IAM_ENFORCEMENT_ENABLED: ${IAM_ENFORCEMENT:-true}
+      # Keep data across restarts (Floci's default is memory only, which loses everything).
+      # persistent = written to disk on every change. RDS databases keep their own Docker volumes.
+      FLOCI_STORAGE_MODE: persistent
+      FLOCI_STORAGE_PERSISTENT_PATH: /app/data
+
+  # Postgres website, like the Neon console (tables + SQL editor): http://localhost:8081
+  # Log in with: System PostgreSQL, Server floci:7001 (Fleet),
+  # Username fleetdesk, Password = "masterPassword" in .state.json, Database postgres.
+  db-ui:
+    image: adminer:latest
+    container_name: fleetdesk-db-ui
+    ports:
+      - "8081:8080"
+    environment:
+      ADMINER_DEFAULT_SERVER: floci:7001
+    depends_on:
+      - floci
+
+  # DynamoDB website (tables and items): http://localhost:8001   (no login)
+  dynamodb-ui:
+    image: aaronshaf/dynamodb-admin:latest
+    container_name: fleetdesk-dynamodb-ui
+    ports:
+      - "8001:8001"
+    environment:
+      DYNAMO_ENDPOINT: http://floci:4566
+      AWS_REGION: us-east-1
+      AWS_ACCESS_KEY_ID: test
+      AWS_SECRET_ACCESS_KEY: test
+    depends_on:
+      - floci
+
+networks:
+  default:
+    name: fleetdesk-floci
+
+volumes:
+  floci-data:
+    name: fleetdesk-floci-data
