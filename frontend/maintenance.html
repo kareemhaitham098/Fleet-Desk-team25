@@ -1,0 +1,71 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>FleetDesk - Maintenance</title>
+  <link rel="icon" href="favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <header class="topbar">
+    <strong>FleetDesk</strong>
+    <nav>
+      <a href="vehicles.html">Cars</a>
+      <a href="bookings.html" data-service="booking">Bookings</a>
+      <a href="trips.html" data-service="trips">Trips</a>
+      <a href="maintenance.html" class="admin-only active" hidden>Maintenance</a>
+      <a href="reports.html">Car problems</a>
+      <a href="users.html" class="admin-only" hidden>Users</a>
+    </nav>
+    <span id="who" class="muted"></span>
+    <button id="logout" class="link-button">Log out</button>
+  </header>
+
+  <main>
+    <h1>Maintenance</h1>
+    <p id="page-message" class="message" hidden></p>
+
+    <section class="card">
+      <h2>Cars due for service</h2>
+      <ul id="due-list" class="plain-list"></ul>
+      <p id="due-empty" class="muted" hidden>No cars are due for service.</p>
+    </section>
+
+    <section class="card">
+      <h2>Schedule maintenance</h2>
+      <form id="schedule-form" class="grid-form" novalidate>
+        <label>Car <select id="vehicle" required></select></label>
+        <label>Type
+          <select id="m-type"><option>Service</option><option>Tyres</option><option>Repair</option><option>Inspection</option></select>
+        </label>
+        <label>Start <input id="start" type="datetime-local" required></label>
+        <label>End <input id="end" type="datetime-local" required></label>
+        <label class="wide">Notes <input id="notes" maxlength="500"></label>
+        <div class="form-actions"><button type="submit">Schedule</button></div>
+      </form>
+      <p class="muted small">The server refuses dates that clash with other maintenance or with an approved booking.</p>
+    </section>
+
+    <section class="card">
+      <div class="filters">
+        <label>Status
+          <select id="filter-status">
+            <option value="">All</option><option selected>Scheduled</option><option>Completed</option><option>Cancelled</option>
+          </select>
+        </label>
+      </div>
+      <table>
+        <thead><tr><th>Car</th><th>Type</th><th>From</th><th>To</th><th>Status</th><th>Cost (EGP)</th><th>Actions</th></tr></thead>
+        <tbody id="job-rows"></tbody>
+      </table>
+      <p id="jobs-empty" class="muted" hidden>No maintenance records.</p>
+    </section>
+  </main>
+
+  <script src="js/env.js"></script>
+  <script src="js/config.js"></script>
+  <script src="js/api.js"></script>
+  <script src="js/maintenance.js"></script>
+</body>
+</html>

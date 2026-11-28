@@ -1,0 +1,121 @@
+### FleetDesk Fleet & Maintenance API - VS Code REST Client (Lab manual: preferred testing tool)
+### Start the API first: npm run demo   (or npm run dev with Neon)
+### Click "Send Request" above each block.
+
+@api = http://localhost:3001
+@password = Demo-Pass-2026
+
+### 1. Health check (no login) -> 200
+GET {{api}}/api/health
+
+### 2. Log in as admin -> 200, copy the token into @admin below
+# @name adminLogin
+POST {{api}}/api/auth/login
+Content-Type: application/json
+
+{ "email": "admin@fleetdesk.test", "password": "{{password}}" }
+
+### 3. Log in as employee -> 200
+# @name saraLogin
+POST {{api}}/api/auth/login
+Content-Type: application/json
+
+{ "email": "sara@fleetdesk.test", "password": "{{password}}" }
+
+@admin = {{adminLogin.response.body.token}}
+@sara = {{saraLogin.response.body.token}}
+
+### 4. Wrong password -> 401 INVALID_CREDENTIALS
+POST {{api}}/api/auth/login
+Content-Type: application/json
+
+{ "email": "admin@fleetdesk.test", "password": "wrong" }
+
+### 5. List cars with no token -> 401 UNAUTHENTICATED
+GET {{api}}/api/vehicles
+
+### 6. List cars as employee -> 200, limited fields (no mileage)
+GET {{api}}/api/vehicles
+Authorization: Bearer {{sara}}
+
+### 7. Add a car as admin -> 201
+# @name newCar
+POST {{api}}/api/vehicles
+Authorization: Bearer {{admin}}
+Content-Type: application/json
+
+{ "plateNumber": "TST 100", "make": "Kia", "model": "Rio", "year": 2024, "type": "Sedan", "seats": 5, "currentMileage": 1200 }
+
+@carId = {{newCar.response.body.id}}
+
+### 8. Same plate again -> 409 DUPLICATE_PLATE
+POST {{api}}/api/vehicles
+Authorization: Bearer {{admin}}
+Content-Type: application/json
+
+{ "plateNumber": "tst 100", "make": "Kia", "model": "Rio", "year": 2024, "type": "Sedan", "seats": 5 }
+
+### 9. Employee adds a car -> 403 FORBIDDEN
+POST {{api}}/api/vehicles
+Authorization: Bearer {{sara}}
+Content-Type: application/json
+
+{ "plateNumber": "EMP 1", "make": "Kia", "model": "Rio", "year": 2024, "type": "Sedan", "seats": 5 }
+
+### 10. Invalid year -> 400 VALIDATION_ERROR
+POST {{api}}/api/vehicles
+Authorization: Bearer {{admin}}
+Content-Type: application/json
+
+{ "plateNumber": "BAD 1", "make": "Kia", "model": "Rio", "year": 1800, "type": "Sedan", "seats": 5 }
+
+### 11. Schedule maintenance -> 201 (change the dates to future dates)
+POST {{api}}/api/vehicles/{{carId}}/maintenance
+Authorization: Bearer {{admin}}
+Content-Type: application/json
+
+{ "type": "Service", "startDate": "2026-12-10T09:00:00Z", "endDate": "2026-12-10T17:00:00Z" }
+
+### 12. Overlapping maintenance -> 409 MAINTENANCE_CLASH
+POST {{api}}/api/vehicles/{{carId}}/maintenance
+Authorization: Bearer {{admin}}
+Content-Type: application/json
+
+{ "type": "Tyres", "startDate": "2026-12-10T12:00:00Z", "endDate": "2026-12-11T12:00:00Z" }
+
+### 13. Availability during maintenance -> available: false
+GET {{api}}/api/vehicles/{{carId}}/availability?from=2026-12-10T10:00:00Z&to=2026-12-10T11:00:00Z
+Authorization: Bearer {{sara}}
+
+### 14. Mileage going down -> 409 MILEAGE_LOWER_THAN_CURRENT
+PATCH {{api}}/api/vehicles/{{carId}}/mileage
+Authorization: Bearer {{admin}}
+Content-Type: application/json
+
+{ "mileage": 5 }
+
+### 15. Employee reports a car problem -> 201
+# @name report
+POST {{api}}/api/vehicle-reports
+Authorization: Bearer {{sara}}
+Content-Type: application/json
+
+{ "vehicleId": "{{carId}}", "description": "Brake light not working" }
+
+### 16. Log in as another employee, then open Sara's report -> 403 (IDOR blocked)
+# @name omarLogin
+POST {{api}}/api/auth/login
+Content-Type: application/json
+
+{ "email": "omar@fleetdesk.test", "password": "{{password}}" }
+
+###
+GET {{api}}/api/vehicle-reports/{{report.response.body.id}}
+Authorization: Bearer {{omarLogin.response.body.token}}
+
+### 17. Non-JSON body -> 415
+POST {{api}}/api/vehicles
+Authorization: Bearer {{admin}}
+Content-Type: text/plain
+
+plate=ABC

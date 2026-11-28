@@ -1,0 +1,62 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>FleetDesk - Users</title>
+  <link rel="icon" href="favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <header class="topbar">
+    <strong>FleetDesk</strong>
+    <nav>
+      <a href="vehicles.html">Cars</a>
+      <a href="bookings.html" data-service="booking">Bookings</a>
+      <a href="trips.html" data-service="trips">Trips</a>
+      <a href="maintenance.html" class="admin-only" hidden>Maintenance</a>
+      <a href="reports.html">Car problems</a>
+      <a href="users.html" class="admin-only active" hidden>Users</a>
+    </nav>
+    <span id="who" class="muted"></span>
+    <button id="logout" class="link-button">Log out</button>
+  </header>
+
+  <main>
+    <h1>User accounts</h1>
+    <p class="muted">Only a Fleet Admin can see this page. Accounts are created here: there is no self-registration.</p>
+    <p id="page-message" class="message" hidden></p>
+
+    <section class="card">
+      <h2>Create an account</h2>
+      <form id="user-form" class="grid-form" novalidate>
+        <label>Full name <input id="name" required minlength="2" maxlength="80" autocomplete="off"></label>
+        <label>Work email <input id="email" type="email" required maxlength="254" autocomplete="off"></label>
+        <label>Role
+          <select id="role"><option value="Employee">Employee</option><option value="FleetAdmin">Fleet Admin</option></select>
+        </label>
+        <label>Starting password <input id="password" type="text" required minlength="12" maxlength="72" autocomplete="new-password" spellcheck="false"></label>
+        <div class="form-actions">
+          <button type="button" id="generate" class="secondary">Generate password</button>
+          <button type="submit">Create account</button>
+        </div>
+      </form>
+      <p class="muted small">At least 12 characters with a letter and a number. Give it to the person privately; it is shown only now.</p>
+    </section>
+
+    <section class="card">
+      <table>
+        <thead>
+          <tr><th>Name</th><th>Email</th><th>Role</th><th>Status</th><th>Created</th><th>Actions</th></tr>
+        </thead>
+        <tbody id="user-rows"></tbody>
+      </table>
+    </section>
+  </main>
+
+  <script src="js/env.js"></script>
+  <script src="js/config.js"></script>
+  <script src="js/api.js"></script>
+  <script src="js/users.js"></script>
+</body>
+</html>
