@@ -1,0 +1,95 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>FleetDesk - Trips & Fuel</title>
+  <link rel="icon" href="favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <header class="topbar">
+    <strong>FleetDesk</strong>
+    <nav>
+      <a href="vehicles.html">Cars</a>
+      <a href="bookings.html" data-service="booking">Bookings</a>
+      <a href="trips.html" data-service="trips" class="active">Trips</a>
+      <a href="maintenance.html" class="admin-only" hidden>Maintenance</a>
+      <a href="reports.html">Car problems</a>
+      <a href="users.html" class="admin-only" hidden>Users</a>
+    </nav>
+    <span id="who" class="muted"></span>
+    <button id="logout" class="link-button">Log out</button>
+  </header>
+
+  <main>
+    <h1>Trips, fuel & reporting</h1>
+    <p id="page-message" class="message" hidden></p>
+
+    <section class="card">
+      <h2>Summary</h2>
+      <p id="summary" class="muted">Loading report…</p>
+      <div id="status-summary"></div>
+    </section>
+
+    <section class="card">
+      <h2>Plan a trip</h2>
+      <form id="trip-form" class="grid-form" novalidate>
+        <label class="wide">Approved booking <select id="bookingId" required><option value="">Choose one of your approved bookings</option></select></label>
+        <p class="muted wide">Vehicle, trip dates and estimated kilometres are taken from the approved booking and cannot be changed here.</p>
+        <label class="wide">Notes (optional) <textarea id="tripNotes" rows="2" maxlength="1000"></textarea></label>
+        <div class="form-actions"><button type="submit">Create trip</button></div>
+      </form>
+    </section>
+
+    <section class="card">
+      <div class="filters">
+        <label>Trip status
+          <select id="trip-status">
+            <option value="">All statuses</option><option>Planned</option><option>InProgress</option>
+            <option>Completed</option><option>Cancelled</option>
+          </select>
+        </label>
+      </div>
+      <h2>Trips</h2>
+      <table>
+        <thead><tr><th>Plate number</th><th>Trip / booking</th><th>Status</th><th>Estimated km</th><th>Actual km</th><th>Difference</th><th>Check-in mileage</th><th>Dates</th><th>Actions</th></tr></thead>
+        <tbody id="trip-rows"></tbody>
+      </table>
+      <p id="trip-empty" class="muted" hidden>No trips found.</p>
+    </section>
+
+    <section class="card">
+      <h2>Record fuel</h2>
+      <form id="fuel-form" class="grid-form" novalidate>
+        <label>Vehicle <select id="fuel-vehicle" required><option value="">Choose a car</option></select></label>
+        <label>Related trip (optional) <select id="fuel-trip"><option value="">No linked trip</option></select></label>
+        <label>Fuel (litres) <input id="litres" type="number" min="0.01" max="2000" step="0.01" required></label>
+        <label>Total cost <input id="cost" type="number" min="0" max="1000000" step="0.01" required></label>
+        <label>Odometer mileage (km) <input id="fuel-mileage" type="number" min="0" max="2000000" step="1" required></label>
+        <label>Fuel station (optional) <input id="station" maxlength="120"></label>
+        <label>Fuelled at <input id="fuelledAt" type="datetime-local"></label>
+        <label class="wide">Notes (optional) <textarea id="fuelNotes" rows="2" maxlength="1000"></textarea></label>
+        <div class="form-actions"><button type="submit">Save fuel log</button></div>
+      </form>
+    </section>
+
+    <section class="card">
+      <h2>Fuel history</h2>
+      <table>
+        <thead><tr><th>Date</th><th>Plate number</th><th>Litres</th><th>Cost</th><th>Mileage</th><th>Station</th></tr></thead>
+        <tbody id="fuel-rows"></tbody>
+      </table>
+      <p id="fuel-empty" class="muted" hidden>No fuel logs found.</p>
+    </section>
+
+    <section class="card"><h2>Trip efficiency report</h2><table><thead><tr><th>Plate number</th><th>Km driven</th><th>Fuel cost/km</th><th>Litres/100 km</th><th>Estimate alert</th></tr></thead><tbody id="report-rows"></tbody></table></section>
+  </main>
+
+  <dialog id="mileage-dialog"><form method="dialog" id="mileage-form" class="grid-form"><h2 id="mileage-title">Odometer reading</h2><label>Odometer mileage (km) <input id="mileage-value" type="number" min="0" max="2000000" step="1" required></label><div class="form-actions"><button value="cancel" type="button" id="mileage-cancel" class="secondary">Cancel</button><button type="submit">Confirm</button></div></form></dialog>
+  <script src="js/env.js"></script>
+  <script src="js/config.js"></script>
+  <script src="js/api.js"></script>
+  <script src="js/trips.js"></script>
+</body>
+</html>
